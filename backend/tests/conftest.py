@@ -1,21 +1,23 @@
 import os
+
 import pytest
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker  # was `sqlalchemy.arm` (typo) -> ImportError
 
-from sqlalchemy import create_engine,text
-from sqlalchemy.arm import sessionmaker
+load_dotenv()
 
-@pytest.fixture(scope='session')
+
+@pytest.fixture(scope="session")
 def test_database_url():
-    
-    url = os.getenv('TEST_DATABASE_URL')
+    url = os.getenv("TEST_DATABASE_URL")
     if not url:
-        raise RuntimeError(
-            "TEST_DATABASE_URL is not set"
-        )
-        
+        # Skip (not error) so pure unit tests still run without a database.
+        pytest.skip("TEST_DATABASE_URL is not set")
     return url
 
-@pytest.fixture(scope='session')
+
+@pytest.fixture(scope="session")
 def test_engine(test_database_url):
     engine = create_engine(test_database_url)
 
@@ -29,11 +31,10 @@ def test_engine(test_database_url):
     yield engine
 
     engine.dispose()
-    
+
 
 @pytest.fixture(scope="session")
 def test_session_factory(test_engine):
-
     return sessionmaker(
         bind=test_engine,
         autocommit=False,
@@ -44,7 +45,7 @@ def test_session_factory(test_engine):
 
 @pytest.fixture
 def db_session(test_session_factory):
-
+    """A session that is always rolled back, so tests never leave data behind."""
     session = test_session_factory()
 
     try:

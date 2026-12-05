@@ -4,8 +4,9 @@ from collections import Counter, defaultdict
 
 from pipeline.graph import app
 from pipeline.executor import execute_query
+from retrieval.vector_store import ensure_vector_store_ready
 
-
+COOLDOWN_EVERY = 4
 def compare_results(generated_result, reference_result):
     if not generated_result.get("success"):
         return False
@@ -75,10 +76,38 @@ def compute_accuracy(results):
     }
 
 
+def is_rate_limit_error(error):
+    if getattr(error, "status_code", None) == 429:
+        return True
+
+    response = getattr(error, "response", None)
+    if getattr(response, "status_code", None) == 429:
+        return True
+
+    return "rate_limit_exceeded" in str(error).lower()
+
+
+def invoke_with_rate_limit_retry(initial_state, test_number, total_tests):
+    while True:
+        try:
+            return app.invoke(initial_state)
+        except Exception as error:
+            if not is_rate_limit_error(error):
+                raise
+
+            print(
+                f"Rate limit reached during test {test_number}/{total_tests}. "
+                "Sleeping for 60 seconds before retrying this test..."
+            )
+            time.sleep(60)
+
+
 def run_benchmark():
 
     with open("evaluation/benchmark.json", "r") as file:
         data = json.load(file)
+
+    ensure_vector_store_ready()
 
     benchmark_results = []
     total_tests = len(data)
@@ -106,7 +135,8 @@ def run_benchmark():
 
         try:
             # Run Text-to-SQL pipeline
-            result = app.invoke(initial_state)
+            result = invoke_with_rate_limit_retry(initial_state, i, total_tests)
+            print("Result is ",result)
 
             generated_sql = result.get("generated_sql", "")
             generated_result = result.get("execution_result", {})
@@ -132,7 +162,7 @@ def run_benchmark():
                 })
 
             else:
-
+                print("Generated SQL:", generated_sql)
                 print("Result: FAIL")
 
                 benchmark_results.append({
@@ -180,9 +210,9 @@ def run_benchmark():
             print(f"Test {i}/{total_tests} completed.")
 
             # Cooldown after every 3 tests
-            if i % 8 == 0 and i < total_tests:
+            if i % COOLDOWN_EVERY == 0 and i < total_tests:
 
-                print("3 tests completed.")
+                print(f"{COOLDOWN_EVERY} tests completed.")
                 print("Sleeping for 60 seconds before the next test...")
 
                 time.sleep(60)
@@ -196,7 +226,7 @@ def run_benchmark():
         "accuracy": accuracy
     }
 
-    with open("evaluation/results.json", "w") as file:
+    with open("evaluation/results_v1.json", "w") as file:
         json.dump(output, file, indent=4,default=str)
 
     # Print summary

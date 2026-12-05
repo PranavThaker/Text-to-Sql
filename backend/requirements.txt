@@ -13,3 +13,4 @@ pydantic
 sqlglot
 pytest
 pytest-asyncio
+httpx

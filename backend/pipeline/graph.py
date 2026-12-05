@@ -30,27 +30,11 @@ def generate_sql_node(state:pipelineState):
     # Initialize the object of LLM
     llm = ChatGroq(model='qwen/qwen3.8-27b',max_tokens=600,max_retries=0)
     
-    # Extracts result from ChromaDB
+    # Schema docs (all tables) + the most similar example queries
     retrieved_context = retrieve_context(question)
-    
-    # Extracts required information from RAG's output as it contains IDs, documents and metadatas
-    documents = retrieved_context['documents'][0]
-    
-    schema_context = []
-    example_queries = []
-    
-    # Fills variables from extracted result
-    for document in documents:
-        # If output contains table and description then it is handled here
-        if "Table:" in document:
-            schema_context.append(document)
-        # If output contains SQL queries and question then it is handled here
-        elif 'Question:' in document and "SQL:" in document:
-            example_queries.append(document)
-    
-    # Converts List into single string 
-    schema_context = "\n\n".join(schema_context)
-    example_queries = "\n\n".join(example_queries)
+
+    schema_context = "\n\n".join(retrieved_context["schema"])
+    example_queries = "\n\n".join(retrieved_context["examples"])
 
     # Values are injected into System Prompt
     system_prompt = SYSTEM_PROMPT.format(
@@ -108,8 +92,7 @@ def generate_sql_node(state:pipelineState):
     return{
         "retrieved_context":retrieved_context,
         "generated_sql":sql_response.sql
-    }
-    
+    }    
 def validate_node(state:pipelineState):
     
     # Takes generated sql 
@@ -240,7 +223,7 @@ def retry_router(state:pipelineState):
 workflow = StateGraph(pipelineState)
 
 # Add Nodes
-# workflow.add_node('summarize_node',summarize_node)
+workflow.add_node('summarize_node',summarize_node)
 workflow.add_node('generate_sql_node',generate_sql_node)
 workflow.add_node('validate_node',validate_node)
 workflow.add_node('execute_node',execute_node)
@@ -265,7 +248,7 @@ workflow.add_conditional_edges(
     'execute_node',
     execution_router,
     {
-        'summarize':END,
+        'summarize':'summarize_node',
         'handle_error':'handle_error_node'
     }
 )
@@ -280,7 +263,7 @@ workflow.add_conditional_edges(
     }
 )
 
-# workflow.add_edge('summarize_node',END)
+workflow.add_edge('summarize_node',END)
 
 # Compile Graph
 app = workflow.compile()
