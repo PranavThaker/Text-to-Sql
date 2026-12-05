@@ -1,14 +1,17 @@
 from langgraph.graph import StateGraph,START,END
-from typing import TypedDict,Literal
+from typing import TypedDict
 from pipeline.prompts import SYSTEM_PROMPT
-from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 from retrieval.vector_store import retrieve_context
-from pipeline.schemas import SQLResponse
 from pipeline.validator import validator_sql
 from pipeline.executor import execute_query
-import json
+from pipeline.llm_utils import get_llm, parse_sql_response
+import logging
+import os
 load_dotenv()
+
+logger = logging.getLogger(__name__)
+MAX_RETRIES = int(os.getenv('MAX_RETRIES', '2'))   # retries AFTER the first attempt
 
 # Shared state structure
 class pipelineState(TypedDict):
@@ -18,40 +21,41 @@ class pipelineState(TypedDict):
     execution_result:dict
     retry_count:int
     last_error:str
-    
+    generation_error:str
+    retries_exhausted:bool
+
 def generate_sql_node(state:pipelineState):
-    
-    # Takes question from state
+
     question = state['question']
-    
-    # Retrieve the last error if any else empty
-    last_error = state.get('last_error','')
-    
-    # Initialize the object of LLM
-    llm = ChatGroq(model='qwen/qwen3.8-27b',max_tokens=600,max_retries=0)
-    
+    last_error = state.get('last_error', '')
+    previous_sql = state.get('generated_sql', '')
+
+    llm = get_llm(600)
+
     # Schema docs (all tables) + the most similar example queries
     retrieved_context = retrieve_context(question)
-
     schema_context = "\n\n".join(retrieved_context["schema"])
     example_queries = "\n\n".join(retrieved_context["examples"])
 
-    # Values are injected into System Prompt
     system_prompt = SYSTEM_PROMPT.format(
         schema_context = schema_context,
         example_queries = example_queries
     )
-    
-    # If any error is occured previously then it is sent to the LLM 
+
+    # On a retry, show the model its previous SQL and the exact error.
     if last_error:
         system_prompt += f"""
 
-        Previous attempt failed with this error:
+        Previous attempt failed.
 
+        Previous SQL:
+        {previous_sql}
+
+        Error:
         {last_error}
 
         Generate a corrected SQL query.
-        
+
         IMPORTANT:
         - Do not repeat the previous SQL.
         - Use only tables and columns from the provided schema.
@@ -59,40 +63,29 @@ def generate_sql_node(state:pipelineState):
         - Do not use placeholder SQL such as SELECT 1.
         - Re-check all JOIN, GROUP BY, and aggregate logic.
         """
-    
-    # LLM is called
+
     response = llm.invoke([
-        {
-            'role':'system',
-            'content':system_prompt
-        },
-        {
-            'role':'user',
-            'content':question
-        }
+        {'role': 'system', 'content': system_prompt},
+        {'role': 'user', 'content': question},
     ])
-    
-    
-    # Converts JSON into python dictionary
-    response_text = response.content
-    
-    # Remove Markdown code fences if the LLM added them
-    if response_text.startswith("```"):
-        response_text = response_text.replace("```json", "", 1)
-        response_text = response_text.replace("```", "", 1)
-        response_text = response_text.strip()
 
-    
-    response_data = json.loads(response_text)
+    # Malformed model output must trigger a retry, not crash the whole run.
+    try:
+        sql_response = parse_sql_response(response.content)
+    except Exception as e:
+        logger.warning("Could not parse model output: %s", e)
+        return {
+            "retrieved_context": retrieved_context,
+            "generated_sql": "",
+            "generation_error": f"Your last reply was not valid JSON with sql/explanation/confidence ({e}). Reply with ONLY the JSON object.",
+        }
 
-    # Pydantic validates the result
-    sql_response = SQLResponse(**response_data)
-
-    # State is updated 
-    return{
-        "retrieved_context":retrieved_context,
-        "generated_sql":sql_response.sql
-    }    
+    return {
+        "retrieved_context": retrieved_context,
+        "generated_sql": sql_response.sql,
+        "generation_error": "",
+    }
+     
 def validate_node(state:pipelineState):
     
     # Takes generated sql 
@@ -129,69 +122,59 @@ def execute_node(state:pipelineState):
     }
     
 def handle_error_node(state:pipelineState):
-    
-    # Extracts result after execution
-    execution_result = state['execution_result']
-    
-    # Fetches retry count
-    retry_count = state['retry_count']
-    
-    # Retrieves error message
-    error_message = execution_result.get("error",execution_result.get('reason','unknown error'))
 
-    # Checks if retry limit is reached or not 
-    if retry_count<2:
-        return{
-            'execution_result':{
-                'success':False,
-                'error':error_message
-            },
-            "last_error":error_message,
-            "retry_count":retry_count+1
-        }
-    
-    return{
-        'execution_result':{
-            'success':False,
-            'error':error_message
-        },
-        'last_error':error_message,
-        'retry_count':2
-    }
-    
-def summarize_node(state:pipelineState):
-    # Use LLM Object
-    llm = ChatGroq(model='qwen/qwen3.8-27b',max_tokens=400,max_retries=0)
-    
-    # Fetches execution result
     execution_result = state['execution_result']
+    retry_count = state.get('retry_count', 0)
+
+    error_message = execution_result.get("error", execution_result.get('reason', 'unknown error'))
+
+    # MAX_RETRIES = number of retries after the first attempt.
+    exhausted = retry_count >= MAX_RETRIES
+
+    return {
+        'execution_result': {'success': False, 'error': error_message},
+        'last_error': error_message,
+        'retry_count': retry_count if exhausted else retry_count + 1,
+        'retries_exhausted': exhausted,
+    }
+        
+def summarize_node(state:pipelineState):
+    execution_result = state['execution_result']
+    rows = execution_result.get("rows", [])
+    columns = execution_result.get("columns", [])
+
+    if not rows:
+        return {'execution_result': {**execution_result, 'summary': "The query ran successfully but returned no rows."}}
+
+    shown = rows[:20]                      # keep the prompt small
+    truncated_note = f"\n(Showing the first {len(shown)} of {len(rows)} rows.)" if len(rows) > len(shown) else ""
 
     prompt = f"""
-    You are a helpful data assistant.
+    You are a data assistant. Answer the user's question using ONLY the data below.
 
-    The following SQL query was executed successfully:
+    Question:
+    {state['question']}
 
     Columns:
-    {execution_result["columns"]}
+    {columns}
 
-    Results:
-    {execution_result["rows"]}
+    Rows:
+    {shown}{truncated_note}
 
-    Summarize these results in plain English.
-    Be concise and directly answer the user's original question.
-    Do not write SQL.
+    Rules:
+    - Use only facts that appear in the rows. Do NOT invent categories, groupings or explanations.
+    - Do NOT add a currency symbol; the data does not say which currency is used.
+    - Be concise (1-3 sentences, or a short list if there are many rows).
+    - Do not write SQL.
     """
-    
-    # Uses LLM to summarize the output
-    response = llm.invoke(prompt)
-    
-    # Returns the summary from LLM to state
-    return{
-        'execution_result':{
-            **execution_result,
-            'summary':response.content
-        }
-    }
+
+    try:
+        summary = get_llm(400).invoke(prompt).content
+    except Exception as e:                 # a failed summary must not fail the query
+        logger.warning("Summary failed: %s", e)
+        summary = None
+
+    return {'execution_result': {**execution_result, 'summary': summary}}
     
 def validation_router(state:pipelineState):
     
@@ -212,11 +195,10 @@ def execution_router(state:pipelineState):
     return 'handle_error'
 
 def retry_router(state:pipelineState):
-    
-    # Checks for retry limit
-    if state['retry_count']<2:
-        return 'retry'
-    return 'stop'
+
+    if state.get('retries_exhausted'):
+        return 'stop'
+    return 'retry'
      
 
 # Initialize Graph Object

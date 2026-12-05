@@ -1,0 +1,278 @@
+{
+    "results": [
+        {
+            "test_number": 1,
+            "question": "List all customers with their customer ID, names, and email addresses.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 2,
+            "question": "Show all products with their product ID, names, and prices.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 3,
+            "question": "List all orders with their order ID, order date, total amount, and status.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 4,
+            "question": "Show all categories with their category ID, names, and descriptions.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 5,
+            "question": "Find all products with their product ID, name, and price where the price is above 1000.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 6,
+            "question": "List all delivered orders with their order ID, customer ID, order date, and total amount.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 7,
+            "question": "Show all customers whose names contain the letter 'A', including their customer ID, name, and email.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 8,
+            "question": "List every product with its product ID, name, and price, ordered from the cheapest to the most expensive.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 9,
+            "question": "Show the five most expensive products with their product ID, name, and price.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 10,
+            "question": "Show all orders placed after September 5, 2026, including their order ID, customer ID, order date, total amount, and status.",
+            "difficulty": "single-table",
+            "passed": true
+        },
+        {
+            "test_number": 11,
+            "question": "List every product with its product ID, product name, and category name.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 12,
+            "question": "Show each order with its order ID, customer name, order date, total amount, and status.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 13,
+            "question": "List each order ID, product name, and quantity for every product included in an order.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 14,
+            "question": "Show each order ID, customer name, product name, and quantity for every product in each order.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 15,
+            "question": "List every product name together with its category name and category description.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 16,
+            "question": "Show the order ID, customer name, customer email, order date, and total amount for all orders placed by customers whose email is available.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 17,
+            "question": "Show the customer name, product name, and quantity for every order item.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 18,
+            "question": "List all products that have appeared in an order, including their product ID and product name.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 19,
+            "question": "Show the order ID, customer ID, order date, and quantity for orders containing the product named 'Mechanical Keyboard'.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 20,
+            "question": "List the customer ID, customer name, and email of all customers who have placed at least one order.",
+            "difficulty": "join",
+            "passed": true
+        },
+        {
+            "test_number": 21,
+            "question": "For each category, show the category ID, category name, and the number of products in that category.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 22,
+            "question": "For each customer, show the customer ID, customer name, and the number of orders they have placed.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 23,
+            "question": "For each customer, show the customer ID, customer name, and the total amount they have spent.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 24,
+            "question": "For each category, show the category ID, category name, and average product price.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 25,
+            "question": "For each category, show the category ID, category name, and maximum product price.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 26,
+            "question": "For each category, show the category ID, category name, and minimum product price.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 27,
+            "question": "For each order, show the order ID and the total number of items in that order.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 28,
+            "question": "For each product, show the product ID, product name, and total quantity that has been ordered.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 29,
+            "question": "Show the total value of all orders as a single total order value.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 30,
+            "question": "For each order status, show the status and the number of orders with that status.",
+            "difficulty": "aggregation",
+            "passed": true
+        },
+        {
+            "test_number": 31,
+            "question": "List the product ID, product name, and price of products that are more expensive than the average product price.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 32,
+            "question": "List the product ID, product name, and price of the products with the highest price.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 33,
+            "question": "List the product ID, product name, and price of products that are cheaper than the average product price.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 34,
+            "question": "List the customer ID, customer name, and email of customers who have placed at least one order worth more than 2500.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 35,
+            "question": "List the customer ID, customer name, and email of customers who have never placed an order.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 36,
+            "question": "List the order ID, customer ID, order date, and total amount of orders whose total amount is greater than the average order amount.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 37,
+            "question": "List the category ID and category name of categories containing at least one product priced above 2000.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 38,
+            "question": "List the product ID, product name, and price of products that have never been included in an order.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 39,
+            "question": "List the customer ID, customer name, and total amount spent for customers who have spent more than the average customer spending.",
+            "difficulty": "subquery",
+            "passed": true
+        },
+        {
+            "test_number": 40,
+            "question": "List the order ID, customer ID, order date, and total amount for orders containing at least one product priced above 1000.",
+            "difficulty": "subquery",
+            "passed": true
+        }
+    ],
+    "accuracy": {
+        "overall": {
+            "total": 40,
+            "passed": 40,
+            "failed": 0,
+            "accuracy": 100.0
+        },
+        "by_difficulty": {
+            "single-table": {
+                "total": 10,
+                "passed": 10,
+                "failed": 0,
+                "accuracy": 100.0
+            },
+            "join": {
+                "total": 10,
+                "passed": 10,
+                "failed": 0,
+                "accuracy": 100.0
+            },
+            "aggregation": {
+                "total": 10,
+                "passed": 10,
+                "failed": 0,
+                "accuracy": 100.0
+            },
+            "subquery": {
+                "total": 10,
+                "passed": 10,
+                "failed": 0,
+                "accuracy": 100.0
+            }
+        }
+    }
+}

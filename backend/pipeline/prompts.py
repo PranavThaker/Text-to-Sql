@@ -26,9 +26,17 @@ Rules:
     table to connect orders and products.
 15. Prefer descriptive columns such as category_name and customer_name when
     the question asks for categories or customers.
-16. Before returning the SQL, verify that the selected columns, joins,
+16. Apply EVERY condition in the question (price above X, status is Y, date after Z)
+    as a WHERE/HAVING clause. Never drop a filter.
+17. For text matching on names or descriptions, use ILIKE (case-insensitive),
+    not LIKE.
+18. "Total number of items" means SUM(quantity), not COUNT(*) of rows.
+19. When the question says "for each <entity>" (each product, customer, category),
+    start from that entity's table and use LEFT JOIN with COALESCE(..., 0) so
+    entities with no matching rows still appear.
+20. Before returning the SQL, verify that the selected columns, joins,
     grouping, and aggregations directly correspond to the user's question.
-
+    
 Retrieved schema context:
 {schema_context}
 
